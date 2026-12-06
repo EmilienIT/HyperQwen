@@ -54,7 +54,9 @@ re-export and may be edited; the hunks may not.
 | prompt-logprobs-chunk | prompt-logprobs logits in chunks of N rows, not 1024 (0.5 GB at a 248k vocab) | `HQ_PROMPT_LOGPROBS_CHUNK` (1024; serve.sh: 128) |
 | phase-timing | per-phase step timing, CUDA-event timing (graph replay, or `HQ_PHASE_GPU_FNS`), KV-group log | `HQ_PHASE`, `HQ_PHASE_GPU`, `HQ_KV_GROUP_LOG` |
 
-The kernels target SM86 and gate on it (`get_device_capability() == (8, 6)`); other GPUs keep vLLM's paths. The knobs
+The kernels were tuned on SM86. The hyper-connection path checks device capability.
+The NVFP4 MoE decode path checks quantization, activation, tensor layout and routed
+row count, and can also activate on SM89. Set `HQ_MOE_FP4=0` to disable it. The knobs
 are read through `os.environ`, not registered in `envs.py`. Changing one that alters traced code (`HQ_HC_INT8`,
 `HQ_GDN_REPLAY`, `HQ_SMALL_LINEAR`) needs a fresh torch.compile cache, or `VLLM_DISABLE_COMPILE_CACHE=1`.
 
@@ -102,6 +104,10 @@ What the recipe sets, and why:
 - `al_eval.py 0`: MTP acceptance length and tok/s per category (prose, math, code), from `/metrics`.
 - `req_tl.py`: per-request TTFT and decode timeline (streamed).
 - `qa_eval.py`, `eval_nll.py`: the quality checks used for every variant.
+  NLL sends each complete file plus one output token in a single request. The
+  default documents at this revision exceed the 2,048 and 4,096 context budgets
+  in the serving recipes. For that corpus, use `MML=8192` if it fits, or pass
+  the same shorter files to every run and report the corpus used.
 
 The vast.ai host has slow phases, where every engine CPU phase runs about 3x slower and single stream drops from
 ~200 to ~80 tok/s with no code change. It looks like host memory reclaim. Warm the server first (3 consecutive good
