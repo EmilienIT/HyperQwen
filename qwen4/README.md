@@ -73,6 +73,7 @@ re-export and may be edited; the hunks may not.
 | hc-mid-m | pipelined HC down (last-CTA reduce) and up kernels for 17-128 tokens: ~10 us less per HC site at 96 | `HQ_HC_MID` (1) |
 | gemm-mid-m | per-shape int8 GEMM and skinny-linear (router, ba, gate) configs for 17-160 rows, in-kernel split-K reduce; replaces cuBLAS for the skinny ones | `HQ_W8_MID` (1), `HQ_SMALL_LINEAR_MID` (1) |
 | sampler-raw | the fast top-k sampler reads the raw bf16 logits and applies the temperature to the selected top-k only (no fp32 copy, no temperature pass); exact | `HQ_SAMPLER_RAW` (1) |
+| screen-launch | LM-screen launch configs re-swept L2-cold: one-token screen 302 vs 381 us (248k head), 86 vs 100 us (64k draft head); 3-row screen 355 vs 428 us | none |
 
 For W4 calibration, use a fresh eager server, a fresh output directory and one calibration client.
 The client arms collection after startup. Each rank checks the corpus token count for each registered layer
