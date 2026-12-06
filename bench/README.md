@@ -37,6 +37,7 @@ none, and the `.sh` scripts ask `/v1/models`. The `.sh` measurements take `PORT`
 |---|---|---|---|---|
 | `act_calib.py` | measurement | GPU, model | 0 | Error that int8 activations add to each linear layer. Picks `INT8_LAYERS`. |
 | `test_draft_vocab_stats.py` | test | image, no GPU | 0 or 1 | Offline draft-vocab script tables, held-out corpus coverage, read-only statistics and ordinary ID-list head construction. |
+| [test_convert_nvfp4.py](../qwen4/bench/test_convert_nvfp4.py) | test | CPU, torch and safetensors | 0 or 1 | Checks packed Qwen4 embedding values and block scales across converter chunks. |
 | `test_gdn_checkpoint_safety.py` | test | CPU, patched vLLM source | 0 or 1 | Default-off GDN dispatch, retention/allocation guards and final-checkpoint geometry. |
 | `test_gdn_multi_checkpoint.py` | test | image, no GPU | 0 or 1 | Real periodic state allocation, worker metadata, hash publication and deep-divergence cache lookup; metadata-only, no model inference. |
 | `test_gdn_checkpoint_export.py` | test | image; GPU optional | 0 or 1 | Exact convolution histories and bounded multi-export plans; `--device cuda:0` checks actual FLA states and resumed suffixes. |

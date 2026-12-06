@@ -48,11 +48,8 @@ def q_int8_plain(w):
     q = torch.round(g / s[..., None]).clamp(-127, 127).to(torch.int8).view(o, i)
     return q, s.to(torch.bfloat16)
 E2M1 = torch.tensor([0, .5, 1, 1.5, 2, 3, 4, 6])
-def q_nvfp4(w):
-    """ModelOpt NVFP4: per-16 e4m3 block scale times global fp32 scale_2; two e2m1 per byte, even col low nibble."""
+def _nvfp4_rows(w, s2):
     w = w.float(); o, i = w.shape
-    amax = w.abs().max().clamp(min=1e-8)
-    s2 = amax / (6.0 * 448.0)
     g = w.view(o, i // 16, 16)
     bs = (g.abs().amax(-1) / 6.0 / s2).clamp(max=448.0).to(torch.float8_e4m3fn)
     scale = bs.float() * s2
@@ -61,7 +58,26 @@ def q_nvfp4(w):
     idx = (mag[..., None] - E2M1).abs().argmin(-1)
     code = (idx | ((x < 0).to(torch.long) << 3)).to(torch.uint8).view(o, i)
     packed = code[:, 0::2] | (code[:, 1::2] << 4)
-    return packed, bs, s2.reshape(()).float(), torch.tensor(1.0)  # input_scale unused by W4A16
+    return packed, bs
+
+def q_nvfp4(w):
+    """ModelOpt NVFP4: one global scale, per-16 block scales and two E2M1 values per byte."""
+    rows, cols = w.shape
+    low, high = torch.aminmax(w)
+    amax = torch.maximum(low.float().abs(), high.float().abs()).clamp(min=1e-8)
+    s2 = amax / (6.0 * 448.0)
+    # Nearest-level selection compares each value with eight floats. Bound its
+    # workspace independently of vocabulary size and keep each block intact.
+    chunk_rows = max(1, (1 << 20) // cols)
+    if rows <= chunk_rows:
+        packed, scales = _nvfp4_rows(w, s2)
+    else:
+        packed = torch.empty((rows, cols // 2), dtype=torch.uint8)
+        scales = torch.empty((rows, cols // 16), dtype=torch.float8_e4m3fn)
+        for start in range(0, rows, chunk_rows):
+            part = slice(start, start + chunk_rows)
+            packed[part], scales[part] = _nvfp4_rows(w[part], s2)
+    return packed, scales, s2, torch.tensor(1.0)  # input_scale unused by W4A16
 os.makedirs(a.dst, exist_ok=True)
 KEEP = None
 if a.keep_experts:

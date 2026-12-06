@@ -102,6 +102,8 @@ What the recipe sets, and why:
 - `al_eval.py 0`: MTP acceptance length and tok/s per category (prose, math, code), from `/metrics`.
 - `req_tl.py`: per-request TTFT and decode timeline (streamed).
 - `qa_eval.py`, `eval_nll.py`: the quality checks used for every variant.
+- `python qwen4/bench/test_convert_nvfp4.py` checks embedding conversion on CPU,
+  including the global scale and packed bytes across row chunks.
 
 The vast.ai host has slow phases, where every engine CPU phase runs about 3x slower and single stream drops from
 ~200 to ~80 tok/s with no code change. It looks like host memory reclaim. Warm the server first (3 consecutive good
