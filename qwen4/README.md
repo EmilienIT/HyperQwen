@@ -65,6 +65,7 @@ re-export and may be edited; the hunks may not.
 | prompt-logprobs-chunk | prompt-logprobs logits in chunks of N rows, not 1024 (0.5 GB at a 248k vocab) | `HQ_PROMPT_LOGPROBS_CHUNK` (1024; serve.sh: 128) |
 | hq-compile-hash | the `HQ_*` knobs join the torch.compile cache key | - |
 | w4-gdn | int4 GPTQ GDN in/out projections on Marlin W4A16; Hessian collector for the calibration | `HQ_W4`, `HQ_W4_SIDECAR` (serve.sh: on if `$MODEL/w4_gptq.safetensors` exists), `HQ_HCOLLECT` |
+| w4-calibration-tp | start collecting at the first corpus prefill, freeze before saving and verify each TP rank. Gather row-parallel inputs and slice full GPTQ weights at load | existing W4 knobs |
 | hc-large-m | HC down/up launch configs above 64 tokens (the down took 70-105 us per call at M = 65..128, now 21) | - |
 | gdn-state-int8 | int8 GDN recurrent state with per-(row, 64) fp32 scales: half the per-sequence cache and state traffic | `HQ_GDN_STATE_INT8` (0; serve.sh conc: 1) |
 | mtp-draft-screen | the pruned draft head's argmax through the LM-head screen (4-bit bound + exact int8 rescore of the survivors) | `HQ_MTP_SCREEN` (1) |
@@ -72,6 +73,13 @@ re-export and may be edited; the hunks may not.
 | hc-mid-m | pipelined HC down (last-CTA reduce) and up kernels for 17-128 tokens: ~10 us less per HC site at 96 | `HQ_HC_MID` (1) |
 | gemm-mid-m | per-shape int8 GEMM and skinny-linear (router, ba, gate) configs for 17-160 rows, in-kernel split-K reduce; replaces cuBLAS for the skinny ones | `HQ_W8_MID` (1), `HQ_SMALL_LINEAR_MID` (1) |
 | sampler-raw | the fast top-k sampler reads the raw bf16 logits and applies the temperature to the selected top-k only (no fp32 copy, no temperature pass); exact | `HQ_SAMPLER_RAW` (1) |
+
+For W4 calibration, use a fresh eager server, a fresh output directory and one calibration client.
+The client arms collection after startup. Each rank checks the corpus token count for each registered layer
+and writes an acknowledgment before the collector publishes its completion marker. Restart the calibration
+server with a new directory after an interrupted run. With TP2, the GDN output projection uses the full
+input Gram matrix, including cross-rank products. A supplied TP sidecar must cover every selected
+projection and pass the weight agreement check on each rank.
 
 The kernels were tuned on SM86, and most gate on it (`get_device_capability() == (8, 6)`), so other GPUs keep
 vLLM's paths. The exception is `moe-fp4-decode` (`HQ_MOE_FP4`): it checks dtype, layout and row count, not the
