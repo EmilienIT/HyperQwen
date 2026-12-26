@@ -29,9 +29,9 @@
   Both send a short canary request around every run. A canary whose first token takes more than `TTFT_OK` ms
   (110; about 75 on our box when it is healthy, `0` for no check) marks a slow phase of the host: `board.py`
   does not count that run, and `suites.py` repeats that chunk of problems, for at most `WAIT_S` s (600) of a run.
+- `test_dflash2_w8_workspace.py` for `dflash2-w8-workspace`. Compare W8 packing and scales against a full conversion on CPU and, when available, CUDA.
 - `test_spec_adapt.py`: the draft-count rule of `spec-adapt-k` on the CPU, without a model: it follows a text's
   acceptance, a request's counts do not depend on what ran before it, and two requests of a step share a count.
-- `test_dflash2_w8_workspace.py` for `dflash2-w8-workspace`. Compare W8 packing and scales against a full conversion on CPU and, when available, CUDA.
 - `test_dflash2_draft_fast.py`: `dflash2-draft-fast` on the card, without a server: the drafter's candidates from
   the LM head's screen are the head's top-k in the head's order, and a projection rounded to int8 answers within
   the rounding error of the bf16 one (0.7%).
