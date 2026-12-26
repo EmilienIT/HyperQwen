@@ -39,9 +39,9 @@ RUN set -e; PKG=$(venv/bin/python -c 'import importlib.util, os; print(os.path.d
     venv/bin/python -m compileall -q "$PKG"; \
     venv/bin/python -c 'import vllm; print("vllm", vllm.__version__)'; \
     venv/bin/python qwen4/bench/test_json_response_backend.py; \
-    venv/bin/python qwen4/bench/test_shared_head.py; \
     venv/bin/python qwen4/bench/test_spec_adapt.py; \
     venv/bin/python qwen4/bench/test_add_vision.py; \
+    venv/bin/python qwen4/bench/test_shared_head.py; \
     venv/bin/python qwen4/bench/test_lm_head_screen_tp.py; \
     venv/bin/python qwen4/bench/test_host_alloc.py; \
     venv/bin/python qwen4/bench/test_unique_items.py; \
